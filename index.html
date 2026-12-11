@@ -34,6 +34,8 @@ header p{margin:6px auto 0;max-width:600px}
 .escr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:18px;text-align:left}
 .escr label{font-weight:600;font-size:14px;display:block}
 .pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.mic{flex:none;width:48px;padding:0;font-size:20px}
+.mic.rec{background:#1fae5b;color:#fff;animation:blink .6s infinite alternate}
 .pts button.ok{background:#1fae5b;color:#fff}
 .tv{position:relative;width:min(100%,420px);aspect-ratio:16/9;margin:14px auto 4px;border-radius:14px;overflow:hidden;background:#000}
 .tv #yt,.tv iframe{position:absolute;inset:0;width:100%;height:100%}
@@ -142,7 +144,7 @@ function inicio(){
 }
 function ganador(){if(!jugs.length)return 'Buen karaoke.';const m=Math.max(...jugs.map(j=>j.p));const g=jugs.filter(j=>j.p===m).map(j=>j.n);return (g.length>1?'Empate entre ':'Ganó ')+g.join(' y ')+' con '+m+' punto'+(m===1?'':'s')}
 
-function parar(){clearInterval(tick);clearInterval(poll);stopAt=null;onStop=null;if(player&&player.pauseVideo)player.pauseVideo();$('stage').classList.remove('on')}
+function parar(){micStop();clearInterval(tick);clearInterval(poll);stopAt=null;onStop=null;if(player&&player.pauseVideo)player.pauseVideo();$('stage').classList.remove('on')}
 function vigilar(){clearInterval(poll);poll=setInterval(()=>{
   if(stopAt==null)return;const t=player.getCurrentTime(),a=stopAt-fase.len;
   $('barra').firstElementChild.style.width=Math.max(0,Math.min(100,(t-a)/fase.len*100))+'%';
@@ -172,13 +174,27 @@ function escuchar(len){
 }
 function cantar(){
   parar();let s=+$('tcant').value||20;
-  $('escr').innerHTML=jugs.map((j,i)=>`<div><label for="e${i}">${esc(j.n)}</label><input id="e${i}" placeholder="Si no la cantás, escribila" autocomplete="off"></div>`).join('');
-  ui('¡Sigan cantando!','O escriban cómo sigue la letra',[{t:'Mostrar cómo sigue',f:revelar},{t:'Repetir el pedacito',s:1,f:()=>tramo(Math.max(0,cut-6),cut,()=>{})}],{reloj:1,escr:jugs.length>0});
+  $('escr').innerHTML=jugs.map((j,i)=>`<div><label for="e${i}">${esc(j.n)}</label><div class="row" style="flex-wrap:nowrap"><input id="e${i}" placeholder="Cantá con el micrófono o escribila" autocomplete="off">${SR?`<button class="mic" data-m="${i}" aria-label="Cantar con el micrófono">🎤</button>`:''}</div></div>`).join('');
+  $('escr').onclick=e=>{const b=e.target.closest('.mic');if(b)micToggle(+b.dataset.m,b)};
+  ui('¡Sigan cantando!',SR?'Toquen 🎤 y canten, o escriban cómo sigue':'O escriban cómo sigue la letra',[{t:'Mostrar cómo sigue',f:revelar},{t:'Repetir el pedacito',s:1,f:()=>tramo(Math.max(0,cut-6),cut,()=>{})}],{reloj:1,escr:jugs.length>0});
   $('reloj').textContent=s;
   tick=setInterval(()=>{s--;$('reloj').textContent=s>0?s:'¡Tiempo!';if(s<=0)clearInterval(tick)},1000);
 }
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recIdx=null;
+function micStop(){if(rec){try{rec.stop()}catch(e){}}rec=null;recIdx=null;document.querySelectorAll('.mic').forEach(b=>{b.classList.remove('rec');b.textContent='🎤'})}
+function micToggle(i,b){
+  const era=recIdx;micStop();if(era===i)return;
+  rec=new SR();rec.lang='es-AR';rec.continuous=true;rec.interimResults=true;recIdx=i;
+  const inp=$('e'+i),base=inp.value?inp.value+' ':'';let fin='';
+  b.classList.add('rec');b.textContent='■';
+  rec.onresult=ev=>{let tmp='';for(let k=ev.resultIndex;k<ev.results.length;k++){const r=ev.results[k];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}inp.value=(base+fin+tmp).trim()};
+  rec.onerror=ev=>{if(ev.error==='not-allowed')$('sub').textContent='Hay que permitir el micrófono en el navegador (candadito al lado de la dirección).';micStop()};
+  rec.onend=()=>{if(recIdx===i)micStop()};
+  try{rec.start()}catch(e){micStop()}
+}
 function revelar(){
-  clearInterval(tick);const textos=[...$('escr').querySelectorAll('input')].map(x=>x.value);
+  micStop();clearInterval(tick);const textos=[...$('escr').querySelectorAll('input')].map(x=>x.value);
   const titulo=(player.getVideoData()||{}).title||'';
   ui('Así sigue…',titulo,[{t:'Siguiente tema',f:siguiente},{t:'Repetir',s:1,f:()=>tramo(cut,cut+15,()=>{})}],{barra:1,escr:jugs.length>0,ver:1});
   $('escr').innerHTML=jugs.map((j,i)=>`<div><b style="font-size:14px">${esc(j.n)}</b><div>${esc(textos[i]||'—')}</div></div>`).join('');
