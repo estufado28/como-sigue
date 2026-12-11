@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Cómo sigue?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d7002f,#5c0016);--card:light-dark(#fff,#1d0a0f);--ink:light-dark(#1a0a0d,#fbe9ec);--y:#ffd400;--soft:light-dark(#fde4e9,#3a1018);--mut:light-dark(#6b4a50,#c9a3aa)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bungee,Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer;background:var(--y);color:#1a0a0d}
+button.sec{background:var(--soft);color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input,textarea{min-height:44px;border:2px solid var(--soft);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 16px 24px}
+header{text-align:center;color:#fff;padding:24px 16px 4px}
+header h1{font-size:clamp(36px,8vw,64px);text-shadow:4px 4px 0 #7a0019}
+header p{margin:6px auto 0;max-width:600px}
+.stage{background:var(--card);border-radius:24px;padding:24px;box-shadow:0 10px 0 #7a0019;text-align:center}
+.lights{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.lights i{width:16px;height:16px;border-radius:50%;background:var(--y);opacity:.25}
+.on .lights i{animation:blink .8s infinite alternate}
+.lights i:nth-child(2n){animation-delay:.4s}
+@keyframes blink{to{opacity:1}}
+#estado{font-family:Bungee,sans-serif;font-size:clamp(26px,6vw,46px);margin:4px 0}
+#sub{color:var(--mut);margin:0 0 14px}
+#reloj{font-family:Bungee,sans-serif;font-size:72px;color:var(--bg);line-height:1;margin:8px 0}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin:10px auto 18px;max-width:520px}
+.bar div{height:100%;width:0;background:var(--bg);transition:width .25s linear}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.escr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:18px;text-align:left}
+.escr label{font-weight:600;font-size:14px;display:block}
+.pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.pts button.ok{background:#1fae5b;color:#fff}
+.tv{position:relative;width:min(100%,420px);aspect-ratio:16/9;margin:14px auto 4px;border-radius:14px;overflow:hidden;background:#000}
+.tv #yt,.tv iframe{position:absolute;inset:0;width:100%;height:100%}
+.tapa{position:absolute;inset:0;background:var(--bg);display:grid;place-items:center;font:72px Bungee,sans-serif;color:var(--y)}
+.tapa[hidden]{display:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;max-width:1100px;margin:0 auto;padding:0 16px 48px}
+.box{background:var(--card);border-radius:20px;padding:20px}
+.box h2{font-size:22px;margin-bottom:12px;color:var(--bg)}
+@media (prefers-color-scheme:dark){.box h2{color:var(--y)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.jug{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft);gap:8px}
+.jug b{font-size:22px;font-family:Bungee,sans-serif}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>¿Cómo sigue?</h1>
+<p>Suena un pedacito, se corta, y ustedes lo siguen cantando. ¿No la saben cantar? La escriben.</p>
+</header>
+<div class="wrap">
+<section class="stage" id="stage">
+<div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="estado">Cargando…</div>
+<p id="sub"></p>
+<div class="tv"><div id="yt"></div><div class="tapa" id="tapa">?</div></div>
+<div id="reloj" hidden></div>
+<div class="bar" id="barra" hidden><div></div></div>
+<div class="acts" id="acts"></div>
+<div class="escr" id="escr" hidden></div>
+<div class="pts" id="pts"></div>
+</section>
+</div>
+<div class="cols">
+<section class="box">
+<h2>Jugadores</h2>
+<form class="row" id="fj" style="flex-wrap:nowrap"><input id="nj" placeholder="Nombre" autocomplete="off"><button>Sumar</button></form>
+<div id="jugs"></div>
+<p class="hint">Los puntos quedan guardados en este navegador.</p>
+</section>
+<section class="box">
+<h2>Música</h2>
+<label for="links" style="font-weight:600">Link de una playlist de YouTube (o links de temas, uno por renglón)</label>
+<textarea id="links" rows="4" placeholder="https://www.youtube.com/playlist?list=..."></textarea>
+<div class="row" style="margin-top:10px">
+<button id="cargar">Cargar</button>
+<label class="row" style="gap:6px">Suena <input id="tsuena" type="number" min="5" max="40" value="12" style="width:76px"> s</label>
+<label class="row" style="gap:6px">Para cantar <input id="tcant" type="number" min="5" max="90" value="20" style="width:76px"> s</label>
+</div>
+<p class="hint" id="info">El juego elige un tema al azar de la lista y lo corta en una parte al azar. No hace falta preparar nada.</p>
+</section>
+</div>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let jugs=LS.get('cs_jugs',[]);
+$('links').value=LS.get('cs_links','');
+$('tsuena').value=LS.get('cs_ts',12);$('tcant').value=LS.get('cs_tc',20);
+let ids=[],usados=new Set(),actual=null,cut=0,tick=null,poll=null,stopAt=null,onStop=null,player=null,listo=false,ronda=0;
+
+function pintarJugs(){
+  $('jugs').innerHTML=jugs.map((j,i)=>`<div class="jug"><span>${esc(j.n)}</span><span class="row"><b>${j.p}</b><button class="sec" data-q="${i}" aria-label="Sacar">✕</button></span></div>`).join('')+(jugs.length?`<button class="sec" id="cero" style="margin-top:10px">Poner puntos en cero</button>`:'<p class="hint">Sumá a los que juegan.</p>');
+}
+$('jugs').onclick=e=>{const q=e.target.dataset.q;if(q!=null){jugs.splice(+q,1)}if(e.target.id==='cero')jugs.forEach(j=>j.p=0);LS.set('cs_jugs',jugs);pintarJugs()};
+$('fj').onsubmit=e=>{e.preventDefault();const n=$('nj').value.trim();if(!n)return;jugs.push({n,p:0});$('nj').value='';LS.set('cs_jugs',jugs);pintarJugs()};
+['tsuena','tcant'].forEach((k,i)=>$(k).onchange=()=>LS.set(i?'cs_tc':'cs_ts',+$(k).value));
+
+function ui(estado,sub,bots,o={}){
+  $('estado').textContent=estado;$('sub').textContent=sub;
+  $('acts').innerHTML=bots.map((b,i)=>`<button class="${b.s?'sec':''}" data-b="${i}">${esc(b.t)}</button>`).join('');
+  $('acts').onclick=e=>{const k=e.target.dataset.b;if(k!=null)bots[k].f()};
+  $('reloj').hidden=!o.reloj;$('barra').hidden=!o.barra;$('escr').hidden=!o.escr;$('pts').innerHTML='';
+  $('tapa').hidden=!!o.ver;
+}
+
+function parsear(txt){
+  const list=(txt.match(/[?&]list=([\w-]+)/)||[])[1];
+  const vids=[...txt.matchAll(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/g)].map(m=>m[1]);
+  return {list,vids:[...new Set(vids)]};
+}
+$('cargar').onclick=cargar;
+function cargar(){
+  if(!listo)return;
+  const txt=$('links').value.trim();LS.set('cs_links',txt);
+  const {list,vids}=parsear(txt);usados=new Set();
+  if(!list&&!vids.length){ui('Pegá un link','Abajo va el link de una playlist de YouTube o de los temas.',[]);return}
+  if(vids.length&&!/playlist\?/.test(txt)&&!(list&&vids.length===1)){ids=vids;listos();return}
+  ui('Cargando la playlist…','',[]);
+  player.cuePlaylist({listType:'playlist',list});
+  let n=0;const t=setInterval(()=>{const p=player.getPlaylist&&player.getPlaylist();
+    if(p&&p.length){clearInterval(t);ids=[...new Set(p)];listos()}
+    else if(++n>40){clearInterval(t);ui('No pude abrir la playlist','Fijate que sea pública o «no listada», no privada.',[])}},250);
+}
+function listos(){$('info').textContent=`Hay ${ids.length} tema${ids.length>1?'s':''} cargado${ids.length>1?'s':''}. El juego los elige al azar y corta en una parte al azar.`;inicio()}
+
+function inicio(){
+  parar();
+  if(!ids.length)return ui('Pegá tu playlist','Abajo, en «Música», pegá el link de una playlist de YouTube y tocá Cargar.',[]);
+  const quedan=ids.filter(i=>!usados.has(i));
+  if(!quedan.length)return ui('¡Se terminaron los temas!',ganador(),[{t:'Jugar otra vez',f:()=>{usados=new Set();inicio()}}]);
+  ui('¿Listos?',`Quedan ${quedan.length} tema${quedan.length>1?'s':''}`,[{t:'¡Que suene!',f:nueva}]);
+}
+function ganador(){if(!jugs.length)return 'Buen karaoke.';const m=Math.max(...jugs.map(j=>j.p));const g=jugs.filter(j=>j.p===m).map(j=>j.n);return (g.length>1?'Empate entre ':'Ganó ')+g.join(' y ')+' con '+m+' punto'+(m===1?'':'s')}
+
+function parar(){clearInterval(tick);clearInterval(poll);stopAt=null;onStop=null;if(player&&player.pauseVideo)player.pauseVideo();$('stage').classList.remove('on')}
+function vigilar(){clearInterval(poll);poll=setInterval(()=>{
+  if(stopAt==null)return;const t=player.getCurrentTime(),a=stopAt-fase.len;
+  $('barra').firstElementChild.style.width=Math.max(0,Math.min(100,(t-a)/fase.len*100))+'%';
+  if(t>=stopAt){stopAt=null;player.pauseVideo();$('stage').classList.remove('on');const f=onStop;onStop=null;f&&f()}},100)}
+let fase={len:12};
+function tramo(desde,hasta,cb){
+  stopAt=null;fase.len=hasta-desde;player.seekTo(desde,true);player.unMute();player.playVideo();
+  $('stage').classList.add('on');
+  const r=ronda;const w=setInterval(()=>{if(r!==ronda){clearInterval(w);return}
+    if(player.getPlayerState()===1&&player.getCurrentTime()>=desde-1&&player.getCurrentTime()<desde+3){clearInterval(w);stopAt=hasta;onStop=cb;vigilar()}},100);
+}
+function nueva(){
+  parar();ronda++;const r=ronda;
+  const quedan=ids.filter(i=>!usados.has(i));actual=quedan[Math.floor(Math.random()*quedan.length)];
+  ui('Buscando el tema…','Si aparece una publicidad, esperen que termine',[{t:'Saltear este tema',s:1,f:()=>{usados.add(actual);nueva()}}]);
+  player.mute();player.loadVideoById(actual);
+  const w=setInterval(()=>{if(r!==ronda){clearInterval(w);return}
+    const d=player.getDuration(),st=player.getPlayerState();
+    if(st===1&&d>30&&player.getVideoData().video_id===actual){clearInterval(w);player.pauseVideo();
+      const len=+$('tsuena').value||12;
+      cut=Math.round(len+d*(0.2+Math.random()*0.5));
+      escuchar(len)}},200);
+}
+function escuchar(len){
+  ui('Escuchen…','Atentos, que se corta',[{t:'Cortar ya',f:()=>{cut=player.getCurrentTime();stopAt=null;player.pauseVideo();cantar()}},{t:'Otra parte',s:1,f:()=>{const d=player.getDuration();cut=Math.round(len+d*(0.15+Math.random()*0.6));escuchar(len)}}],{barra:1});
+  tramo(Math.max(0,cut-len),cut,cantar);
+}
+function cantar(){
+  parar();let s=+$('tcant').value||20;
+  $('escr').innerHTML=jugs.map((j,i)=>`<div><label for="e${i}">${esc(j.n)}</label><input id="e${i}" placeholder="Si no la cantás, escribila" autocomplete="off"></div>`).join('');
+  ui('¡Sigan cantando!','O escriban cómo sigue la letra',[{t:'Mostrar cómo sigue',f:revelar},{t:'Repetir el pedacito',s:1,f:()=>tramo(Math.max(0,cut-6),cut,()=>{})}],{reloj:1,escr:jugs.length>0});
+  $('reloj').textContent=s;
+  tick=setInterval(()=>{s--;$('reloj').textContent=s>0?s:'¡Tiempo!';if(s<=0)clearInterval(tick)},1000);
+}
+function revelar(){
+  clearInterval(tick);const textos=[...$('escr').querySelectorAll('input')].map(x=>x.value);
+  const titulo=(player.getVideoData()||{}).title||'';
+  ui('Así sigue…',titulo,[{t:'Siguiente tema',f:siguiente},{t:'Repetir',s:1,f:()=>tramo(cut,cut+15,()=>{})}],{barra:1,escr:jugs.length>0,ver:1});
+  $('escr').innerHTML=jugs.map((j,i)=>`<div><b style="font-size:14px">${esc(j.n)}</b><div>${esc(textos[i]||'—')}</div></div>`).join('');
+  $('pts').innerHTML=jugs.length?'<p class="hint" style="width:100%;margin:0">¿Quién la pegó? Tocá su nombre:</p>'+jugs.map((j,i)=>`<button class="sec" data-p="${i}">${esc(j.n)}</button>`).join(''):'';
+  $('pts').onclick=e=>{if(e.target.dataset.p!=null)e.target.classList.toggle('ok')};
+  tramo(cut,cut+15,()=>{});
+}
+function siguiente(){
+  $('pts').querySelectorAll('.ok').forEach(b=>jugs[+b.dataset.p]&&jugs[+b.dataset.p].p++);
+  LS.set('cs_jugs',jugs);pintarJugs();usados.add(actual);inicio();
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{playerVars:{playsinline:1,controls:0,disablekb:1,rel:0},events:{
+    onReady:()=>{listo=true;if($('links').value.trim())cargar();else inicio()},
+    onError:()=>{if(actual){usados.add(actual);ui('Ese tema no se puede reproducir acá','Pasa a veces con temas oficiales. Vamos con otro.',[{t:'Otro tema',f:nueva}])}}}});
+};
+pintarJugs();
+}
+</script>
+</body>
+</html>
