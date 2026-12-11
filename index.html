@@ -36,6 +36,10 @@ header p{margin:6px auto 0;max-width:600px}
 .pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .mic{flex:none;width:48px;padding:0;font-size:20px}
 .mic.rec{background:#1fae5b;color:#fff;animation:blink .6s infinite alternate}
+.rank{list-style:none;padding:0;margin:8px auto 0;width:min(100%,420px);text-align:left}
+.rank li{display:flex;justify-content:space-between;padding:10px 16px;border-radius:12px;background:var(--soft);margin-bottom:8px;font-weight:600}
+.rank li b{font-family:Bungee,sans-serif;font-size:22px}
+.rank li.gana{background:var(--y);color:#1a0a0d;font-size:20px}
 .pts button.ok{background:#1fae5b;color:#fff}
 .tv{position:relative;width:min(100%,420px);aspect-ratio:16/9;margin:14px auto 4px;border-radius:14px;overflow:hidden;background:#000}
 .tv #yt,.tv iframe{position:absolute;inset:0;width:100%;height:100%}
@@ -84,6 +88,7 @@ header p{margin:6px auto 0;max-width:600px}
 <div class="row" style="margin-top:10px">
 <button id="cargar">Cargar</button>
 <label class="row" style="gap:6px">Suena <input id="tsuena" type="number" min="5" max="40" value="12" style="width:76px"> s</label>
+<label class="row" style="gap:6px">Temas por partida <input id="ntemas" type="number" min="1" max="100" value="10" style="width:76px"></label>
 <label class="row" style="gap:6px">Para cantar <input id="tcant" type="number" min="5" max="90" value="20" style="width:76px"> s</label>
 </div>
 <p class="hint" id="info">El juego elige un tema al azar de la lista y lo corta en una parte al azar. No hace falta preparar nada.</p>
@@ -97,8 +102,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let jugs=LS.get('cs_jugs',[]);
 $('links').value=LS.get('cs_links','');
-$('tsuena').value=LS.get('cs_ts',12);$('tcant').value=LS.get('cs_tc',20);
-let ids=[],usados=new Set(),actual=null,cut=0,tick=null,poll=null,stopAt=null,onStop=null,player=null,listo=false,ronda=0;
+$('tsuena').value=LS.get('cs_ts',12);$('ntemas').value=LS.get('cs_nt',10);$('ntemas').onchange=()=>{LS.set('cs_nt',+$('ntemas').value);if(!fase.enRonda)inicio()};$('tcant').value=LS.get('cs_tc',20);
+let jugados=0,ids=[],usados=new Set(),actual=null,cut=0,tick=null,poll=null,stopAt=null,onStop=null,player=null,listo=false,ronda=0;
 
 function pintarJugs(){
   $('jugs').innerHTML=jugs.map((j,i)=>`<div class="jug"><span>${esc(j.n)}</span><span class="row"><b>${j.p}</b><button class="sec" data-q="${i}" aria-label="Sacar">✕</button></span></div>`).join('')+(jugs.length?`<button class="sec" id="cero" style="margin-top:10px">Poner puntos en cero</button>`:'<p class="hint">Sumá a los que juegan.</p>');
@@ -138,9 +143,18 @@ function listos(){$('info').textContent=`Hay ${ids.length} tema${ids.length>1?'s
 function inicio(){
   parar();
   if(!ids.length)return ui('Pegá tu playlist','Abajo, en «Música», pegá el link de una playlist de YouTube y tocá Cargar.',[]);
-  const quedan=ids.filter(i=>!usados.has(i));
-  if(!quedan.length)return ui('¡Se terminaron los temas!',ganador(),[{t:'Jugar otra vez',f:()=>{usados=new Set();inicio()}}]);
-  ui('¿Listos?',`Quedan ${quedan.length} tema${quedan.length>1?'s':''}`,[{t:'¡Que suene!',f:nueva}]);
+  fase.enRonda=false;
+  let quedan=ids.filter(i=>!usados.has(i));
+  const lim=Math.max(1,+$('ntemas').value||10);
+  if(jugados>=lim||(!quedan.length&&jugados>0))return final();
+  if(!quedan.length){usados=new Set();quedan=ids}
+  ui('¿Listos?',`Tema ${jugados+1} de ${lim}`,[{t:'¡Que suene!',f:nueva}]);
+}
+function final(){
+  ui('¡Terminó la partida!',ganador(),[{t:'Nueva partida',f:()=>{jugs.forEach(j=>j.p=0);LS.set('cs_jugs',jugs);pintarJugs();jugados=0;inicio()}}]);
+  const rk=[...jugs].sort((a,b)=>b.p-a.p);const top=rk.length?rk[0].p:0;
+  $('pts').innerHTML=`<ol class="rank">${rk.map(j=>`<li class="${j.p===top&&top>0?'gana':''}"><span>${j.p===top&&top>0?'👑 ':''}${esc(j.n)}</span><b>${j.p}</b></li>`).join('')}</ol>`;
+  $('stage').classList.add('on');
 }
 function ganador(){if(!jugs.length)return 'Buen karaoke.';const m=Math.max(...jugs.map(j=>j.p));const g=jugs.filter(j=>j.p===m).map(j=>j.n);return (g.length>1?'Empate entre ':'Ganó ')+g.join(' y ')+' con '+m+' punto'+(m===1?'':'s')}
 
@@ -157,7 +171,7 @@ function tramo(desde,hasta,cb){
     if(player.getPlayerState()===1&&player.getCurrentTime()>=desde-1&&player.getCurrentTime()<desde+3){clearInterval(w);stopAt=hasta;onStop=cb;vigilar()}},100);
 }
 function nueva(){
-  parar();ronda++;const r=ronda;
+  parar();fase.enRonda=true;ronda++;const r=ronda;
   const quedan=ids.filter(i=>!usados.has(i));actual=quedan[Math.floor(Math.random()*quedan.length)];
   ui('Buscando el tema…','Si aparece una publicidad, esperen que termine',[{t:'Saltear este tema',s:1,f:()=>{usados.add(actual);nueva()}}]);
   player.mute();player.loadVideoById(actual);
@@ -207,7 +221,7 @@ function revelar(){
 }
 function siguiente(){
   $('pts').querySelectorAll('.ok').forEach(b=>jugs[+b.dataset.p]&&jugs[+b.dataset.p].p++);
-  LS.set('cs_jugs',jugs);pintarJugs();usados.add(actual);inicio();
+  LS.set('cs_jugs',jugs);pintarJugs();usados.add(actual);jugados++;inicio();
 }
 
 window.onYouTubeIframeAPIReady=()=>{
