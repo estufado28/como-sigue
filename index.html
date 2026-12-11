@@ -189,9 +189,12 @@ function micToggle(i,b){
   const inp=$('e'+i),base=inp.value?inp.value+' ':'';let fin='';
   b.classList.add('rec');b.textContent='■';
   rec.onresult=ev=>{let tmp='';for(let k=ev.resultIndex;k<ev.results.length;k++){const r=ev.results[k];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}inp.value=(base+fin+tmp).trim()};
-  rec.onerror=ev=>{if(ev.error==='not-allowed')$('sub').textContent='Hay que permitir el micrófono en el navegador (candadito al lado de la dirección).';micStop()};
-  rec.onend=()=>{if(recIdx===i)micStop()};
-  try{rec.start()}catch(e){micStop()}
+  const msgs={'not-allowed':'El navegador bloqueó el micrófono: tocá el candadito al lado de la dirección y poné Micrófono en «Permitir».','service-not-allowed':'El navegador bloqueó el micrófono: tocá el candadito al lado de la dirección y poné Micrófono en «Permitir».','audio-capture':'No encuentro ningún micrófono conectado.','network':'Este navegador no tiene reconocimiento de voz (pasa con Brave, Opera y otros). Abrí el juego en Google Chrome o Edge.','language-not-supported':'El reconocimiento de voz no anda en este navegador. Probá en Google Chrome.'};
+  let fatal=false;
+  rec.onerror=ev=>{if(ev.error==='no-speech'||ev.error==='aborted')return;fatal=true;$('sub').textContent=(msgs[ev.error]||'El micrófono dio un error: '+ev.error);micStop()};
+  rec.onstart=()=>{$('sub').textContent='🎤 Te estoy escuchando, cantá. Tocá ■ cuando termines.'};
+  rec.onend=()=>{if(recIdx===i&&!fatal){try{rec.start()}catch(e){micStop()}}};
+  try{rec.start()}catch(e){$('sub').textContent='No pude prender el micrófono: '+e.message;micStop()}
 }
 function revelar(){
   micStop();clearInterval(tick);const textos=[...$('escr').querySelectorAll('input')].map(x=>x.value);
