@@ -39,6 +39,7 @@ header p{margin:6px auto 0;max-width:600px}
 .rank{list-style:none;padding:0;margin:8px auto 0;width:min(100%,420px);text-align:left}
 .rank li{display:flex;justify-content:space-between;padding:10px 16px;border-radius:12px;background:var(--soft);margin-bottom:8px;font-weight:600}
 .rank li b{font-family:Bungee,sans-serif;font-size:22px}
+.rank li.pierde{background:#5a5a66;color:#fff}
 .rank li.gana{background:var(--y);color:#1a0a0d;font-size:20px}
 .veredicto{font-weight:800;font-size:14px;margin-top:4px}.veredicto.si{color:#1fae5b}.veredicto.no{color:var(--mut)}
 .pts button.ok{background:#1fae5b;color:#fff}
@@ -153,11 +154,16 @@ function inicio(){
 }
 function final(){
   ui('¡Terminó la partida!',ganador(),[{t:'Nueva partida',f:()=>{jugs.forEach(j=>j.p=0);LS.set('cs_jugs',jugs);pintarJugs();jugados=0;inicio()}}]);
-  const rk=[...jugs].sort((a,b)=>b.p-a.p);const top=rk.length?rk[0].p:0;
-  $('pts').innerHTML=`<ol class="rank">${rk.map(j=>`<li class="${j.p===top&&top>0?'gana':''}"><span>${j.p===top&&top>0?'👑 ':''}${esc(j.n)}</span><b>${j.p}</b></li>`).join('')}</ol>`;
+  const rk=[...jugs].sort((a,b)=>b.p-a.p);
+  if(rk.length){const top=rk[0].p,low=rk[rk.length-1].p;
+    $('pts').innerHTML=`<ol class="rank">${rk.map(j=>{const g=j.p===top,p=rk.length>1&&j.p===low&&low<top;
+      return `<li class="${g?'gana':p?'pierde':''}"><span>${g?'👑 Ganador: ':p?'🐢 Perdedor: ':''}${esc(j.n)}</span><b>${j.p}</b></li>`}).join('')}</ol>`;}
   $('stage').classList.add('on');
 }
-function ganador(){if(!jugs.length)return 'Buen karaoke.';const m=Math.max(...jugs.map(j=>j.p));const g=jugs.filter(j=>j.p===m).map(j=>j.n);return (g.length>1?'Empate entre ':'Ganó ')+g.join(' y ')+' con '+m+' punto'+(m===1?'':'s')}
+function ganador(){if(!jugs.length)return 'Buen karaoke.';const ps=jugs.map(j=>j.p),m=Math.max(...ps),n=Math.min(...ps);
+  const g=jugs.filter(j=>j.p===m).map(j=>j.n),l=jugs.filter(j=>j.p===n).map(j=>j.n);
+  if(m===n)return jugs.length>1?'¡Empataron todos con '+m+' punto'+(m===1?'':'s')+'!':'Hiciste '+m+' punto'+(m===1?'':'s');
+  return (g.length>1?'Ganaron ':'Ganó ')+g.join(' y ')+' con '+m+' · '+(l.length>1?'Perdieron ':'Perdió ')+l.join(' y ')+' con '+n}
 
 function parar(){micStop();clearInterval(tick);clearInterval(poll);stopAt=null;onStop=null;if(player&&player.pauseVideo)player.pauseVideo();$('stage').classList.remove('on')}
 function vigilar(){clearInterval(poll);poll=setInterval(()=>{
@@ -168,8 +174,16 @@ let fase={len:12};
 function tramo(desde,hasta,cb){
   stopAt=null;fase.len=hasta-desde;player.seekTo(desde,true);player.unMute();player.playVideo();
   $('stage').classList.add('on');
-  const r=ronda;const w=setInterval(()=>{if(r!==ronda){clearInterval(w);return}
-    if(player.getPlayerState()===1&&player.getCurrentTime()>=desde-1&&player.getCurrentTime()<desde+3){clearInterval(w);stopAt=hasta;onStop=cb;vigilar()}},100);
+  const r=ronda,t0=Date.now();let reint=0;
+  const w=setInterval(()=>{if(r!==ronda){clearInterval(w);return}
+    const st=player.getPlayerState(),t=player.getCurrentTime();
+    if(st===1){
+      if(t<desde-2||t>hasta){if(reint++<3){player.seekTo(desde,true);return}}
+      clearInterval(w);const bp=$('btnplay');if(bp)bp.remove();stopAt=hasta;onStop=cb;vigilar();return}
+    const seg=(Date.now()-t0)/1000;
+    if(seg>3&&seg<3.15)player.playVideo();
+    if(seg>6&&!$('btnplay')){$('acts').insertAdjacentHTML('afterbegin','<button id="btnplay">▶ Reproducir</button>');$('btnplay').onclick=()=>{player.seekTo(desde,true);player.unMute();player.playVideo();$('btnplay').remove()}}
+  },150);
 }
 function nueva(){
   parar();fase.enRonda=true;ronda++;const r=ronda;
@@ -266,7 +280,6 @@ function siguiente(){
   LS.set('cs_jugs',jugs);pintarJugs();usados.add(actual);jugados++;inicio();
 }
 
-window.csDebug=()=>({st:player&&player.getPlayerState(),t:player&&player.getCurrentTime(),d:player&&player.getDuration(),cut,stopAt,letra:!!fase.letra,ronda});
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('yt',{playerVars:{playsinline:1,controls:0,disablekb:1,rel:0},events:{
     onReady:()=>{listo=true;if($('links').value.trim())cargar();else inicio()},
