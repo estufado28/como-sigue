@@ -266,6 +266,7 @@ function siguiente(){
   LS.set('cs_jugs',jugs);pintarJugs();usados.add(actual);jugados++;inicio();
 }
 
+window.csDebug=()=>({st:player&&player.getPlayerState(),t:player&&player.getCurrentTime(),d:player&&player.getDuration(),cut,stopAt,letra:!!fase.letra,ronda});
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('yt',{playerVars:{playsinline:1,controls:0,disablekb:1,rel:0},events:{
     onReady:()=>{listo=true;if($('links').value.trim())cargar();else inicio()},
